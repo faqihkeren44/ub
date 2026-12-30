@@ -47,7 +47,6 @@ def admin_dashboard(
     
     all_members = (
         db.query(models.Member)
-        .filter(models.Member.member_status == models.MemberStatus.ACTIVE)
         .filter(extract("year", models.Member.approved_at) == 2026)
         .order_by(models.Member.approved_at.desc())
         .limit(5)
@@ -70,7 +69,7 @@ def admin_dashboard(
 
     total_registers = (
         db.query(models.Member)
-        .filter(models.Member.member_status != models.MemberStatus.PENDING) # selain yang aktif
+        .filter(models.Member.member_status == models.MemberStatus.PENDING) # selain yang aktif
         .count()
     )
     
