@@ -60,7 +60,7 @@ class Member(Base):
     mandatory_savings = Column(Enum(SetoranWajib))
     submitted_at = Column(DateTime)
 
-    approved_at = Column(DateTime, server_default=func.now())
+    approved_at = Column(DateTime)
     approved_by = Column(String)
 
     member_status = Column(Enum(MemberStatus), index=True, default=MemberStatus.PENDING)

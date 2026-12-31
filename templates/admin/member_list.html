@@ -64,17 +64,17 @@
                     </select>
 
                     <select name="year">
-                        <option value="all"
-                            {% if selected_year == "all" %}selected{% endif %}>
-                            Semua Tahun
-                        </option>
+                    <option value="all"
+                        {% if selected_year == "all" %}selected{% endif %}>
+                        Semua Tahun
+                    </option>
 
-                        {% for y in range(2020, 2027) %}
+                    {% for y in available_years %}
                         <option value="{{ y }}"
-                            {% if selected_year == y %}selected{% endif %}>
-                            {{ y }}
+                        {% if selected_year | string == y | string %}selected{% endif %}>
+                        {{ y }}
                         </option>
-                        {% endfor %}
+                    {% endfor %}
                     </select>
 
                     <button type="submit" class="btn-table">Filter</button>

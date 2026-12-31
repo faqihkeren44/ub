@@ -24,70 +24,35 @@ ALLOWED_EXTENSIONS = {
 MAX_FILE_SIZE = 2 * 1024 * 1024
 
 def validate_extension(filename: str):
-
     extension = Path(filename).suffix.lower()
-
     if extension not in ALLOWED_EXTENSIONS:
         raise HTTPException(
             status_code=400,
             detail="Format gambar harus JPG, JPEG, atau PNG."
         )
-
     return extension
 
-async def validate_size(file: UploadFile):
-
-    content = await file.read()
-
-    if len(content) > MAX_FILE_SIZE:
-        raise HTTPException(
-            status_code=400,
-            detail="Ukuran maksimal 2 MB."
-        )
-
-    await file.seek(0)
-
 def generate_filename(extension):
-
     return f"{uuid.uuid4()}{extension}"
 
-async def upload_image(file: UploadFile, BUCKET_NAME):
-
+async def upload_image(file: UploadFile, bucket: str) -> str:
     extension = validate_extension(file.filename)
+    data = await file.read(MAX_FILE_SIZE + 1)
+    if len(data) > MAX_FILE_SIZE:
+        raise HTTPException(status_code=400, detail="Ukuran maksimal 2 MB.")
 
-    await validate_size(file)
+    if data.startswith(b"\xff\xd8\xff"):
+        content_type = "image/jpeg"
+    elif data.startswith(b"\x89PNG\r\n\x1a\n"):
+        content_type = "image/png"
+    else:
+        raise HTTPException(status_code=400, detail="File bukan gambar JPG/PNG.")
 
-    filename = generate_filename(extension)
-
-    data = await file.read()
-
-    path = f"member/{filename}"
-
-    response = (
-        supabase
-        .storage
-        .from_(BUCKET_NAME)
-        .upload(
-            path,
-            data,
-            {
-                "content-type": file.content_type
-            }
-        )
-    )
-
+    path = f"member/{generate_filename(extension)}"
+    supabase.storage.from_(bucket).upload(path, data, {"content-type": content_type})
     return path
 
-def get_public_url(path, BUCKET_NAME):
-
-    return (
-        supabase
-        .storage
-        .from_(BUCKET_NAME)
-        .get_public_url(path)
-    )
-
-def delete_image(path):
+def delete_image(path: str, bucket: str) -> None:
 
     if not path:
         return
@@ -95,6 +60,10 @@ def delete_image(path):
     (
         supabase
         .storage
-        .from_(SUPABASE_BUCKET)
+        .from_(bucket)
         .remove([path])
     )
+
+def get_signed_url(path: str, bucket: str, expires_in: int = 300) -> str:
+    result = supabase.storage.from_(bucket).create_signed_url(path, expires_in)
+    return result["signedURL"]

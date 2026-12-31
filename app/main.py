@@ -1,5 +1,5 @@
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
@@ -10,6 +10,13 @@ import sys
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI ()
+
+@app.exception_handler(auth.RedirectException)
+def handle_redirect(request: Request, exc: auth.RedirectException):
+    response = RedirectResponse(exc.url, status_code=exc.status_code)
+    for name in exc.delete_cookies:
+        response.delete_cookie(name)
+    return response
 
 templates = Jinja2Templates(directory="templates")
 
@@ -30,10 +37,6 @@ def get_db():
 
 @app.get("/", response_class=HTMLResponse)
 def root(request: Request):
-    print("=" * 50)
-    print("PYTHON VERSION:", sys.version)
-    print("=" * 50)
-
     return templates.TemplateResponse(
         request=request,
         name="index.html"
@@ -53,4 +56,4 @@ def health_check():
             connection.execute(text("SELECT 1"))
         return {"status": "ok", "database": "connected"}
     except Exception as e:
-        return {"status": "error", "database": "disconnected", "error": str(e)}
+        return {"status": "error", "database": "disconnected"}

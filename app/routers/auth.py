@@ -10,6 +10,7 @@ from app.core.config import SECRET_KEY
 from jose import jwt, ExpiredSignatureError, JWTError
 from app import database, models
 from app.core import security
+from app.core.config import SECRET_KEY, IS_PRODUCTION
 
 
 # ============================================================
@@ -88,50 +89,46 @@ def verify_admin(
         raise RedirectException(url="/auth/login?msg=error")
 
 
-def verify_user(
-    request: Request,
-    db: Session = Depends(database.get_db)
-):
-    """
-    Dependency untuk endpoint anggota (member).
-    Mengembalikan objek Member jika terautentikasi.
-    Melempar RedirectException jika tidak terautentikasi.
-    """
+def verify_user(request: Request, db: Session = Depends(database.get_db)):
     token_cookie = request.cookies.get("access_token")
-
     if not token_cookie:
         raise RedirectException(url="/auth/login?msg=not_login")
-
     try:
-        token = token_cookie.replace("Bearer ", "")
-        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        user_id = payload.get("sub")
-
-        if user_id is None:
+        payload = jwt.decode(token_cookie.removeprefix("Bearer "),
+                             SECRET_KEY, algorithms=["HS256"])
+        if payload.get("role") != "user":
             raise RedirectException(url="/auth/login?msg=not_login")
-
-        user = db.query(models.Member).filter(models.Member.id == user_id).first()
-        if not user:
-            raise RedirectException(
-                url="/auth/login?msg=not_found",
-                delete_cookies=["access_token"]
-            )
-
-        return user
-
-    except RedirectException:
-        raise
-
+        member_pk = int(payload["sub"])
     except ExpiredSignatureError:
-        raise RedirectException(
-            url="/auth/login?msg=expired",
-            delete_cookies=["access_token"]
-        )
+        raise RedirectException(url="/auth/login?msg=expired",
+                                delete_cookies=["access_token"])
+    except (JWTError, KeyError, ValueError):
+        raise RedirectException(url="/auth/login?msg=invalid",
+                                delete_cookies=["access_token"])
 
-    except Exception as e:
-        print(f"LOG ERROR verify_user: {e}")
-        raise RedirectException(url="/auth/login?msg=error")
+    member = db.get(models.Member, member_pk)
+    if not member or member.member_status != models.MemberStatus.ACTIVE:
+        raise RedirectException(url="/auth/login?msg=invalid",
+                                delete_cookies=["access_token"])
+    return member
 
+def verify_member(member=Depends(verify_user)):
+    """Untuk halaman anggota: password sementara harus sudah diganti."""
+    if member.must_change_password:
+        raise RedirectException(url="/users/change-password")
+    return member
+
+import time
+MAX_ATTEMPTS, WINDOW = 5, 300
+_attempts: dict[str, list[float]] = {}
+
+def check_rate_limit(key: str) -> None:
+    now = time.time()
+    recent = [t for t in _attempts.get(key, []) if now - t < WINDOW]
+    if len(recent) >= MAX_ATTEMPTS:
+        raise HTTPException(status_code=429,
+                            detail="Terlalu banyak percobaan. Coba lagi 5 menit.")
+    _attempts[key] = recent + [now]
 
 @router.get("/login", response_class=HTMLResponse)
 def login_page(request: Request, msg: str = None, status: str = "peringatan"):
@@ -147,8 +144,11 @@ def login_page(request: Request, msg: str = None, status: str = "peringatan"):
         display_message = "Username atau Password salah. Silahkan coba kembali."
     elif msg == "expired":
         display_message = "Sesi Anda telah berakhir demi keamanan. Silakan masuk kembali."
+    elif msg == "registered":
+        display_message = "Pendaftaran berhasil. Tunggu persetujuan pengurus."
+        tipe_pesan = "sukses"
     elif msg:
-        display_message = msg
+        display_message = "Silahkan coba login kembali."
 
     return templates.TemplateResponse(
         request=request,
@@ -162,37 +162,51 @@ def login_page(request: Request, msg: str = None, status: str = "peringatan"):
 
 @router.post("/login")
 def login_user(
+    request: Request,
     response: Response,
     user_data: OAuth2PasswordRequestForm = Depends(),
-    db: Session = Depends(database.get_db)
+    db: Session = Depends(database.get_db),
 ):
+    attempt_key = f"{request.client.host}:{user_data.username}"
+    check_rate_limit(attempt_key)
+
     # Pengecekan Admin
     admin = db.query(models.Admin).filter(models.Admin.admin_id == user_data.username).first()
 
     if admin:
         if security.verify_password(user_data.password, admin.hashed_password):
+            _attempts.pop(attempt_key, None)
             exp = datetime.utcnow() + timedelta(minutes=30)
             payload = {"sub": str(admin.admin_id), "role": "superadmin", "exp": exp}
             token = jwt.encode(payload, SECRET_KEY, algorithm="HS256")
             response = RedirectResponse(url="/admin/dashboard", status_code=303)
-            response.set_cookie(key="access_token", value=f"Bearer {token}", httponly=True)
+            response.set_cookie(
+                key="access_token",
+                value=f"Bearer {token}",
+                httponly=True,
+                secure=IS_PRODUCTION,
+                samesite="lax",
+                max_age=1800,
+            )
             return response
 
     # Pengecekan Anggota
     user = db.query(models.Member).filter(
         or_(
             models.Member.identity_number == user_data.username,
-            models.Member.member_id == user_data.username
+            models.Member.member_id == user_data.username,
         )
     ).first()
 
-    if user is None:
+    if (
+        user is None
+        or not user.hashed_password
+        or user.member_status != models.MemberStatus.ACTIVE
+        or not security.verify_password(user_data.password, user.hashed_password)
+    ):
         return RedirectResponse(url="/auth/login?msg=invalid", status_code=303)
 
-    pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-    if not pwd_context.verify(user_data.password, user.hashed_password):
-        return RedirectResponse(url="/auth/login?msg=invalid", status_code=303)
-
+    _attempts.pop(attempt_key, None)
     exp = datetime.utcnow() + timedelta(minutes=30)
     payload = {"sub": str(user.id), "role": "user", "exp": exp}
     token = jwt.encode(payload, SECRET_KEY, algorithm="HS256")
@@ -202,12 +216,12 @@ def login_user(
         key="access_token",
         value=f"Bearer {token}",
         httponly=True,
+        secure=IS_PRODUCTION,
+        samesite="lax",
         max_age=1800,
-        samesite="lax"
     )
 
     return response
-
 
 @router.get("/logout")
 def logout():

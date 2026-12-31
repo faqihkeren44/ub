@@ -1,5 +1,5 @@
-from pydantic import BaseModel, field_validator, model_validator
-from fastapi import Form
+from pydantic import BaseModel, ValidationError, field_validator, model_validator
+from fastapi import Form, HTTPException
 from typing import Optional
 from decimal import Decimal
 from datetime import date
@@ -81,8 +81,11 @@ def get_password_form(
     new_password: str = Form(...),
     confirm_password: str = Form(...)
 ) -> PasswordChange:
-    return PasswordChange(
-        current_password=current_password,
-        new_password=new_password,
-        confirm_password=confirm_password
-    )
+    try:
+        return PasswordChange(
+            current_password=current_password,
+            new_password=new_password,
+            confirm_password=confirm_password
+        )
+    except ValidationError as e:
+        raise HTTPException(status_code=400, detail=e.errors()[0]["msg"])

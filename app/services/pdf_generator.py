@@ -57,6 +57,13 @@ def generate_member_pdf(user_data):
     pdf.ln(2)
     
     # Data dinamis yang diambil dari database/user_data
+    def fmt(value):
+        return value.strftime("%d-%m-%Y") if value else "-"
+
+    kelompok = user_data.dkm_group.value if user_data.dkm_group else "-"
+    simpanan = (user_data.mandatory_savings.value
+                if user_data.mandatory_savings else "-")
+    
     data_pemohon = [
         ("Nama Lengkap", user_data.full_name),
         ("Tempat Lahir", user_data.birth_place),
@@ -68,7 +75,7 @@ def generate_member_pdf(user_data):
         ("No Telp / HP", user_data.phone_number),
         ("Pekerjaan", user_data.job or "-"),
         ("Nama Suami / Istri", user_data.spouse_name or "-"),
-        ("Kelompok", user_data.dkm_group.value or "-")
+        ("Kelompok", kelompok or "-")
     ]
     
     col1_width, col2_width, col3_width = 45, 5, 130
@@ -76,7 +83,7 @@ def generate_member_pdf(user_data):
         pdf.set_font("Arial", "", 10)
         pdf.cell(col1_width, 6, label)
         pdf.cell(col2_width, 6, ":")
-        pdf.multi_cell(col3_width, 6, str(value))
+        pdf.multi_cell(col3_width, 6, str(value or "-"))
         pdf.set_y(pdf.get_y() + 0.3)
         
     pdf.ln(4)
@@ -89,7 +96,7 @@ def generate_member_pdf(user_data):
         "3. Mentaati segala peraturan yang berlaku di Koperasi UB Mandiri Sejahtera",
         "4. Setoran Simpanan Pokok, Simpanan Wajib dan Simpanan Sukarela berakad Mudharabah (Akad Modal Kerja)",
         "5. Bersedia Menyetorkan Simpanan Pokok sebesar Rp. 100.000,- (Bisa dicicil 2 kali)",
-        f"6. Bersedia menyetorkan Simpanan Wajib sebesar Rp. {user_data.mandatory_savings.value} setiap Bulan",
+        f"6. Bersedia menyetorkan Simpanan Wajib sebesar Rp. {simpanan} setiap Bulan",
         "7. Melampirkan Fotocopy Kartu Keluarga dan Fotocopy KTP",
         "8. Melampirkan Foto diri ukuran 3x4 berwarna"
     ]
@@ -108,7 +115,7 @@ def generate_member_pdf(user_data):
     # BAGIAN ATAS (Kanan: Bogor, Pemohon, Space TTD, Nama Pemohon)
     # =========================================================================
     pdf.set_xy(120, pos_y_ttd)
-    pdf.cell(75, 5, f"Bogor, {user_data.submitted_at.strftime('%d-%m-%Y')}", ln=True, align="C")
+    pdf.cell(75, 5, f"Bogor, {fmt(user_data.submitted_at).strftime('%d-%m-%Y')}", ln=True, align="C")
 
     pdf.set_x(120)
     pdf.cell(75, 5, "Pemohon", ln=True, align="C")
@@ -128,7 +135,7 @@ def generate_member_pdf(user_data):
     pdf.cell(80, 5, "Disetujui :", ln=True)
 
     pdf.set_x(15)
-    pdf.cell(80, 5, f"Tanggal : {user_data.approved_at.strftime('%d-%m-%Y')}", ln=True)
+    pdf.cell(80, 5, f"Tanggal : {fmt(user_data.approved_at).strftime('%d-%m-%Y')}", ln=True)
 
     pdf.set_x(15)
     pdf.cell(80, 5, "Ketua", ln=True, align="C")
@@ -143,7 +150,7 @@ def generate_member_pdf(user_data):
     # Kanan: Kotak No Anggota & Password berbentuk list ke bawah
     pdf.set_xy(115, pos_y_bawah - 10)
     pdf.cell(30, 6, "No Anggota :", border=0)
-    pdf.cell(50, 6, f" {user_data.member_id}", border=1, ln=True)
+    pdf.cell(50, 6, f" {user_data.member_id or '-'}", border=1, ln=True)
 
     pdf.set_x(115)
     pdf.cell(30, 6, "Password :", border=0)

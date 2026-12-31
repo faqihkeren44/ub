@@ -294,7 +294,7 @@ Prefix: `/products` | Tags: `Products`
 | `validate_size(file: UploadFile)` | Memvalidasi ukuran file secara async; batas maksimal **2 MB**. Raise `HTTPException` 400 jika melampaui batas |
 | `generate_filename(extension)` | Membuat nama file unik berbasis UUID4 untuk mencegah konflik nama file di storage |
 | `upload_image(file, BUCKET_NAME) -> str` | Mengupload file gambar ke bucket Supabase yang ditentukan, menyimpan di path `member/{uuid}.ext`, mengembalikan path string relatif |
-| `get_public_url(path, BUCKET_NAME) -> str` | Mendapatkan URL publik CDN Supabase untuk file yang sudah diupload |
+| `get_signed_url(path, BUCKET_NAME) -> str` | Mendapatkan URL publik CDN Supabase untuk file yang sudah diupload |
 | `delete_image(path)` | Menghapus file dari bucket default (`SUPABASE_BUCKET` dari config) |
 
 ### `utils/test_supabase.py`

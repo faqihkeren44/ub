@@ -16,3 +16,4 @@ Babel
 supabase
 pandas
 openpyxl
+xlrd

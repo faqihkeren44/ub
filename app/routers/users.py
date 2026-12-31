@@ -40,7 +40,7 @@ def register_page(request: Request, msg: str = None):
         display_message = "Data tidak sesuai. Pastikan memasukan data sesuai instruksi"
         tipe_pesan = "peringatan"        
     elif msg == "already_exists":
-        display_message = "Email yang dimasukan sudah ada. Silahkan coba menggunakan email yang lain"
+        display_message = "Nomor KTP yang dimasukan sudah ada. Silahkan cek kembali data yang dimasukan"
         tipe_pesan = "peringatan"    
 
     return template.TemplateResponse(
@@ -60,7 +60,7 @@ async def register_member(
     db: Session = Depends(database.get_db)):
     
     if db.query(models.Member).filter(models.Member.identity_number == member_data.identity_number).first():
-        return RedirectResponse(url="/members/register?msg=already_exists", status_code=303)
+        return RedirectResponse(url="/users/register?msg=already_exists", status_code=303)
     
     data = member_data.model_dump(exclude={'password'})
 
@@ -96,13 +96,14 @@ async def register_member(
     pesan_sukses = quote(teks_sambutan)
 
     return RedirectResponse(
-        url=f"/auth/login?msg={pesan_sukses}&status=sukses", 
+        url=f"/auth/login?msg=registered&pesan={pesan_sukses}", 
         status_code=303
     )
 
 @router.get("/change-password", response_class=HTMLResponse)
 def change_password_page(
     request: Request,
+    member: models.Member = Depends(verify_user)
 ):
     return template.TemplateResponse(
         request=request,
