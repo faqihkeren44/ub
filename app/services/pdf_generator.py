@@ -115,7 +115,7 @@ def generate_member_pdf(user_data):
     # BAGIAN ATAS (Kanan: Bogor, Pemohon, Space TTD, Nama Pemohon)
     # =========================================================================
     pdf.set_xy(120, pos_y_ttd)
-    pdf.cell(75, 5, f"Bogor, {fmt(user_data.submitted_at).strftime('%d-%m-%Y')}", ln=True, align="C")
+    pdf.cell(75, 5, f"Bogor, {fmt(user_data.submitted_at)}", ln=True, align="C")
 
     pdf.set_x(120)
     pdf.cell(75, 5, "Pemohon", ln=True, align="C")
@@ -135,7 +135,7 @@ def generate_member_pdf(user_data):
     pdf.cell(80, 5, "Disetujui :", ln=True)
 
     pdf.set_x(15)
-    pdf.cell(80, 5, f"Tanggal : {fmt(user_data.approved_at).strftime('%d-%m-%Y')}", ln=True)
+    pdf.cell(80, 5, f"Tanggal : {fmt(user_data.approved_at)}", ln=True)
 
     pdf.set_x(15)
     pdf.cell(80, 5, "Ketua", ln=True, align="C")
@@ -154,7 +154,7 @@ def generate_member_pdf(user_data):
 
     pdf.set_x(115)
     pdf.cell(30, 6, "Password :", border=0)
-    pdf.cell(50, 6, f" {user_data.temporary_password}", border=1)
+    pdf.cell(50, 6, f" {user_data.temporary_password or '-'}", border=1)
 
     # Kiri: Nama Pengurus
     pdf.set_xy(15, pos_y_bawah + 3) # +3 agar center horizontal dengan kotak kanan

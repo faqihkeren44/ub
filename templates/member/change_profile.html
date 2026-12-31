@@ -71,7 +71,7 @@
                     <input
                         type="text"
                         name="birth_place"
-                        value="{{ member.birth_place }}"
+                        value="{{ member.birth_place or '' }}"
                         required>
                 </div>
 
@@ -80,7 +80,7 @@
                     <input
                         type="date"
                         name="birth_date"
-                        value="{{ member.birth_date }}"
+                        value="{{ member.birth_date or '' }}"
                         required>
                 </div>
 

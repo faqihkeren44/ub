@@ -417,8 +417,8 @@ def edit_profile(
     member.birth_date = birth_date
     member.gender = gender
     member.address = address
-    member.family_card_number = family_card_number
-    member.identity_number = identity_number
+    member.family_card_number = family_card_number.strip() or None
+    member.identity_number = identity_number.strip() or None
     member.phone_number = phone_number
     member.spouse_name = spouse_name
     member.job = job
@@ -561,7 +561,7 @@ async def confirm_import(
                 job=_clean_import_value(row["job"]),
                 spouse_name=_clean_import_value(row["spouse_name"]),
                 dkm_group=row["dkm_group"],
-                mandatory_savings=row["mandatory_savings"],
+                mandatory_savings=_clean_import_value(row["mandatory_savings"]),
                 submitted_at=submitted_at,
                 approved_at=approved_at,
                 approved_by=admin.admin_id if approved_at else None,

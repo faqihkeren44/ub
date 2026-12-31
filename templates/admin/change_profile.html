@@ -71,7 +71,7 @@
                     <input
                         type="text"
                         name="birth_place"
-                        value="{{ member.birth_place }}"
+                        value="{{ member.birth_place or '' }}"
                         required>
                 </div>
 
@@ -80,7 +80,7 @@
                     <input
                         type="date"
                         name="birth_date"
-                        value="{{ member.birth_date }}"
+                        value="{{ member.birth_date or '' }}"
                         required>
                 </div>
 
@@ -207,27 +207,27 @@
                     <label>Status Anggota</label>
                     <select id="member_status" name="member_status" required>
                         <option value="DITUNDA"
-                            {% if member.member_status.value == 'PENDING' %}selected{% endif %}>
+                            {% if member.member_status.name == 'PENDING' %}selected{% endif %}>
                             DITUNDA
                         </option>
 
                         <option value="DITOLAK"
-                            {% if member.member_status.value == 'REJECTED' %}selected{% endif %}>
+                            {% if member.member_status.name == 'REJECTED' %}selected{% endif %}>
                             DITOLAK
                         </option>
 
                         <option value="AKTIF"
-                            {% if member.member_status.value == 'ACTIVE' %}selected{% endif %}>
+                            {% if member.member_status.name == 'ACTIVE' %}selected{% endif %}>
                             AKTIF
                         </option>
 
                         <option value="TIDAK AKTIF"
-                            {% if member.member_status.value == 'INACTIVE' %}selected{% endif %}>
+                            {% if member.member_status.name == 'INACTIVE' %}selected{% endif %}>
                             TIDAK AKTIF
                         </option>
 
                         <option value="KELUAR"
-                            {% if member.member_status.value == 'RESIGNED' %}selected{% endif %}>
+                            {% if member.member_status.name == 'RESIGNED' %}selected{% endif %}>
                             KELUAR
                         </option>
                     </select>

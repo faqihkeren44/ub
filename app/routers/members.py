@@ -99,7 +99,3 @@ async def update_photo(
         "/dashboard/me",
         status_code=303
     )
-
-# https://chwgvqetsfxcedlkztky.supabase.co/storage/v1/object/public/member-photo/member/cf668b06-85b8-4bcc-95da-25f9d0723725.png
-# member/e44113b1-2882-4963-8f75-14e9a47e73b2.png
-# member/cf668b06-85b8-4bcc-95da-25f9d0723725.png
